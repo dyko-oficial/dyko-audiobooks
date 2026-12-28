@@ -141,10 +141,10 @@ export const ImportView: React.FC<ImportViewProps> = ({
       {isModal ? (
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
-            <h2 className="font-display text-xl font-medium text-[#EDE9E0]">
+            <h2 className="font-display text-xl font-medium text-[#F5F5F5]">
               Importar audiolivros
             </h2>
-            <p className="text-xs sm:text-sm text-[#96A2AE] mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#8F8F8F] mt-1 leading-relaxed">
               Arquivos MP3, M4A e MP4 são copiados para o armazenamento local. Itens já presentes na
               biblioteca não são duplicados.
             </p>
@@ -153,7 +153,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-[#96A2AE] hover:text-[#EDE9E0] hover:bg-[#212B36] transition-colors shrink-0"
+              className="min-h-[44px] min-w-[44px] -mr-2 -mt-1 flex items-center justify-center rounded-xl text-[#8F8F8F] hover:text-white hover:bg-[#1E1E1E] transition-colors shrink-0"
               aria-label="Fechar janela de importação"
             >
               <X className="w-5 h-5" />
@@ -162,11 +162,11 @@ export const ImportView: React.FC<ImportViewProps> = ({
         </div>
       ) : (
         <div className="mb-9">
-          <p className="font-display text-base text-[#E0A458] font-medium">Dyko Audiobooks</p>
-          <h1 className="mt-3 font-display text-3xl sm:text-4xl font-medium tracking-tight text-[#EDE9E0] leading-[1.15] text-balance">
+          <p className="font-display text-base text-[#D4D4D4] font-medium">Dyko Audiobooks</p>
+          <h1 className="mt-3 font-display text-3xl sm:text-4xl font-medium tracking-tight text-white leading-[1.15] text-balance">
             Sua estante de audiolivros, sempre offline
           </h1>
-          <p className="mt-4 text-sm sm:text-base text-[#96A2AE] leading-relaxed max-w-md">
+          <p className="mt-4 text-sm sm:text-base text-[#8F8F8F] leading-relaxed max-w-md">
             Importe arquivos MP3 ou MP4 do seu aparelho para ouvir sem internet e retomar exatamente
             do segundo em que parou.
           </p>
@@ -179,7 +179,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
           type="button"
           disabled={isImporting}
           onClick={handleSelectFilesClick}
-          className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-[#E0A458] text-[#11161C] font-semibold text-base flex items-center justify-center gap-2.5 hover:bg-[#ECB56F] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition"
+          className="w-full min-h-[52px] px-5 py-3 rounded-xl bg-[#F5F5F5] text-[#050505] font-semibold text-base flex items-center justify-center gap-2.5 hover:bg-white active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition glow-primary"
         >
           <Upload className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>Importar arquivos</span>
@@ -190,15 +190,15 @@ export const ImportView: React.FC<ImportViewProps> = ({
             type="button"
             disabled={isImporting}
             onClick={() => void handleSelectDirectoryClick()}
-            className="w-full min-h-[48px] px-5 py-2.5 rounded-xl bg-[#182028] border border-[#2A3642] text-[#EDE9E0] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[#212B36] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition"
+            className="w-full min-h-[48px] px-5 py-2.5 rounded-xl surface-sheen border border-[#2A2A2A] text-[#F5F5F5] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[#1A1A1A] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
-            <FolderOpen className="w-4 h-4 text-[#E0A458] shrink-0" aria-hidden="true" />
+            <FolderOpen className="w-4 h-4 text-[#D4D4D4] shrink-0" aria-hidden="true" />
             <span>Selecionar pasta</span>
           </button>
         )}
 
-        <div className="pt-4 mt-2 border-t border-[#2A3642]/70 flex items-start gap-3 text-xs text-[#96A2AE] leading-relaxed">
-          <HardDrive className="w-4 h-4 text-[#E0A458] shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="pt-4 mt-2 border-t border-[#1F1F1F] flex items-start gap-3 text-xs text-[#8F8F8F] leading-relaxed">
+          <HardDrive className="w-4 h-4 text-[#D4D4D4] shrink-0 mt-0.5" aria-hidden="true" />
           <div className="space-y-1">
             <p>
               Cópias locais ficam salvas no aparelho e seus arquivos originais nunca são alterados
@@ -207,7 +207,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
             {storageInfo?.supported && (
               <p className="tabular-nums">
                 Espaço disponível estimado:{' '}
-                <span className="text-[#EDE9E0] font-medium">
+                <span className="text-[#F5F5F5] font-medium">
                   {formatFileSize(storageInfo.available)}
                 </span>
               </p>
@@ -219,12 +219,12 @@ export const ImportView: React.FC<ImportViewProps> = ({
       {/* Active Import Progress */}
       {isImporting && progress && (
         <div
-          className="mt-5 rounded-xl bg-[#182028] border border-[#2A3642] p-4 space-y-3"
+          className="mt-5 rounded-xl surface-sheen border border-[#2A2A2A] p-4 space-y-3"
           role="status"
           aria-live="polite"
         >
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="font-medium text-[#EDE9E0] truncate">
+            <span className="font-medium text-[#F5F5F5] truncate">
               {progress.phase === 'scanning'
                 ? 'Lendo pasta...'
                 : progress.phase === 'checking'
@@ -233,20 +233,20 @@ export const ImportView: React.FC<ImportViewProps> = ({
                     ? `Extraindo áudio ${progress.processedFiles + 1} de ${progress.totalFiles}`
                     : `Copiando ${progress.processedFiles + 1} de ${progress.totalFiles}`}
             </span>
-            <span className="text-xs font-medium text-[#E0A458] tabular-nums shrink-0">
+            <span className="text-xs font-medium text-white tabular-nums shrink-0">
               {progress.overallPercent}%
             </span>
           </div>
 
-          <div className="w-full h-1.5 rounded-full bg-[#2A3642] overflow-hidden">
+          <div className="w-full h-1.5 rounded-full bg-[#242424] overflow-hidden">
             <div
-              className="h-full bg-[#E0A458] transition-all duration-150"
+              className="h-full bg-[#FFFFFF] glow-progress transition-all duration-150"
               style={{ width: `${Math.max(4, progress.overallPercent)}%` }}
             />
           </div>
 
           {progress.currentFileName && (
-            <p className="text-xs text-[#96A2AE] truncate">{progress.currentFileName}</p>
+            <p className="text-xs text-[#8F8F8F] truncate">{progress.currentFileName}</p>
           )}
         </div>
       )}
@@ -255,18 +255,18 @@ export const ImportView: React.FC<ImportViewProps> = ({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-5 rounded-xl bg-[#212B36] border border-[#E06C75]/45 p-4 flex items-start gap-3 text-sm text-[#EDE9E0]"
+          className="mt-5 rounded-xl bg-[#141414] border border-white/35 p-4 flex items-start gap-3 text-sm text-[#F5F5F5]"
         >
-          <AlertCircle className="w-5 h-5 text-[#E06C75] shrink-0 mt-0.5" aria-hidden="true" />
+          <AlertCircle className="w-5 h-5 text-white shrink-0 mt-0.5" aria-hidden="true" />
           <p className="leading-relaxed">{errorMessage}</p>
         </div>
       )}
 
       {/* Import Result Summary */}
       {result && !isImporting && (
-        <div className="mt-5 rounded-xl bg-[#11161C] border border-[#2A3642] p-4 space-y-2.5 text-sm">
+        <div className="mt-5 rounded-xl bg-[#080808] border border-[#262626] p-4 space-y-2.5 text-sm">
           {result.insufficientStorage && (
-            <div className="flex items-start gap-2.5 text-[#E06C75]">
+            <div className="flex items-start gap-2.5 text-[#F5F5F5]">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
               <p className="leading-relaxed">
                 Armazenamento insuficiente. Necessário:{' '}
@@ -283,8 +283,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
           )}
 
           {result.imported.length > 0 && (
-            <div className="flex items-center gap-2.5 text-[#EDE9E0]">
-              <CheckCircle2 className="w-5 h-5 text-[#E0A458] shrink-0" aria-hidden="true" />
+            <div className="flex items-center gap-2.5 text-[#F5F5F5]">
+              <CheckCircle2 className="w-5 h-5 text-white shrink-0" aria-hidden="true" />
               <span>
                 {result.imported.length === 1
                   ? '1 audiolivro importado com sucesso.'
@@ -297,8 +297,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
             result.duplicates.length > 0 &&
             result.failed.length === 0 &&
             !result.insufficientStorage && (
-              <div className="flex items-start gap-2.5 text-[#EDE9E0]">
-                <CheckCircle2 className="w-5 h-5 text-[#E0A458] shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="flex items-start gap-2.5 text-[#F5F5F5]">
+                <CheckCircle2 className="w-5 h-5 text-white shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="leading-relaxed">
                   {result.duplicates.length === 1
                     ? 'Este arquivo já está na sua biblioteca e não foi importado novamente.'
@@ -311,7 +311,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
             (result.imported.length > 0 ||
               result.failed.length > 0 ||
               Boolean(result.insufficientStorage)) && (
-              <p className="text-xs text-[#96A2AE]">
+              <p className="text-xs text-[#8F8F8F]">
                 {result.duplicates.length === 1
                   ? '1 arquivo já estava na biblioteca e não foi importado novamente.'
                   : `${result.duplicates.length} arquivos já estavam na biblioteca e não foram importados novamente.`}
@@ -319,7 +319,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
             )}
 
           {result.unsupportedCount > 0 && (
-            <p className="text-xs text-[#96A2AE]">
+            <p className="text-xs text-[#8F8F8F]">
               {result.unsupportedCount === 1
                 ? '1 arquivo ignorado por não ser MP3, M4A ou MP4.'
                 : `${result.unsupportedCount} arquivos ignorados por não serem MP3, M4A ou MP4.`}
@@ -327,7 +327,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
           )}
 
           {result.optimizedCount > 0 && (
-            <p className="text-xs text-[#96A2AE]">
+            <p className="text-xs text-[#8F8F8F]">
               {result.optimizedCount === 1
                 ? '1 MP4 teve o áudio isolado sem vídeo para reprodução contínua em segundo plano.'
                 : `${result.optimizedCount} MP4s tiveram o áudio isolado sem vídeo para reprodução contínua em segundo plano.`}
@@ -339,9 +339,9 @@ export const ImportView: React.FC<ImportViewProps> = ({
               {result.warnings.map((warn) => (
                 <div
                   key={warn.fileName}
-                  className="rounded-xl bg-[#182028] border border-[#E0A458]/35 p-3 flex items-start gap-2.5 text-xs text-[#EDE9E0]"
+                  className="rounded-xl bg-[#121212] border border-white/25 p-3 flex items-start gap-2.5 text-xs text-[#F5F5F5]"
                 >
-                  <AlertCircle className="w-4 h-4 text-[#E0A458] shrink-0 mt-0.5" aria-hidden="true" />
+                  <AlertCircle className="w-4 h-4 text-white shrink-0 mt-0.5" aria-hidden="true" />
                   <p className="leading-relaxed">
                     <span className="font-medium">{warn.fileName}:</span> {warn.message}
                   </p>
@@ -353,7 +353,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
           {result.failed.length > 0 && (
             <div className="space-y-1 pt-1">
               {result.failed.map((item) => (
-                <p key={item.fileName} className="text-xs text-[#E06C75]">
+                <p key={item.fileName} className="text-xs text-[#D4D4D4]">
                   {item.fileName}: {item.reason}
                 </p>
               ))}
@@ -365,7 +365,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] rounded-xl bg-[#212B36] border border-[#2A3642] text-sm font-medium text-[#EDE9E0] hover:bg-[#283442] transition-colors"
+                className="w-full min-h-[44px] rounded-xl bg-[#161616] border border-[#2A2A2A] text-sm font-medium text-[#F5F5F5] hover:bg-[#222222] transition-colors"
               >
                 Voltar à biblioteca
               </button>
@@ -385,13 +385,13 @@ export const ImportView: React.FC<ImportViewProps> = ({
   if (isModal) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#090C10]/80 backdrop-blur-xs p-0 sm:p-4"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/82 backdrop-blur-xs p-0 sm:p-4"
         role="dialog"
         aria-modal="true"
         aria-label="Importar audiolivros"
       >
-        <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl bg-[#182028] border-t sm:border border-[#2A3642] p-6 pb-safe max-h-[90dvh] overflow-y-auto">
-          <div className="w-10 h-1 rounded-full bg-[#2A3642] mx-auto mb-5 sm:hidden" aria-hidden="true" />
+        <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl surface-modal border-t sm:border border-[#2A2A2A] p-6 pb-safe max-h-[90dvh] overflow-y-auto">
+          <div className="w-10 h-1 rounded-full bg-[#333333] mx-auto mb-5 sm:hidden" aria-hidden="true" />
           {content}
         </div>
       </div>
@@ -399,7 +399,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   }
 
   return (
-    <main className="min-h-[100dvh] flex flex-col justify-center px-6 py-12 bg-[#11161C]">
+    <main className="min-h-[100dvh] flex flex-col justify-center px-6 py-12 bg-[#050505]">
       {content}
     </main>
   );

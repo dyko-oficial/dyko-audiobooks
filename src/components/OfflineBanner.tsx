@@ -11,10 +11,10 @@ export const OfflineBanner: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="bg-[#182028] border-b border-[#2A3642] px-4 py-2 text-xs text-[#96A2AE]"
+      className="bg-[#0D0D0D] border-b border-[#242424] px-4 py-2 text-xs text-[#9E9E9E]"
     >
       <div className="max-w-5xl mx-auto flex items-center justify-center gap-2">
-        <WifiOff className="w-3.5 h-3.5 text-[#E0A458] shrink-0" aria-hidden="true" />
+        <WifiOff className="w-3.5 h-3.5 text-[#F5F5F5] shrink-0" aria-hidden="true" />
         <span>Sem conexão. Seus audiolivros locais seguem disponíveis.</span>
       </div>
     </div>

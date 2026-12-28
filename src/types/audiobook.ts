@@ -9,6 +9,28 @@ export type FilterOption = 'all' | AudiobookStatus;
 export const PLAYBACK_RATES = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0] as const;
 export type PlaybackRate = (typeof PLAYBACK_RATES)[number];
 
+/**
+ * Represents one individual stored audio file inside a merged multi-part audiobook.
+ * Files remain untouched on disk (zero copy, zero re-encoding, reversible unmerge).
+ */
+export interface AudiobookPart {
+  id: string;
+  fingerprint: string;
+  originalName: string;
+  customName: string;
+  storageType: AudioStorageType;
+  storageKey: string;
+  fileSize: number;
+  originalFileSize?: number;
+  contentHash?: string;
+  mimeType: string;
+  lastModified: number;
+  duration: number;
+  audioOptimized?: boolean;
+  /** Cumulative start timestamp (seconds) within the combined audiobook timeline */
+  startOffset: number;
+}
+
 export interface AudiobookRecord {
   id: string;
   fingerprint: string;
@@ -40,6 +62,11 @@ export interface AudiobookRecord {
    * False/undefined for legacy or fallback full MP4 files containing a video track.
    */
   audioOptimized?: boolean;
+  /**
+   * Ordered parts when this audiobook combines two or more imported files seamlessly.
+   * When present with length >= 2, playback transitions gaplessly across parts as one book.
+   */
+  parts?: AudiobookPart[];
 }
 
 export interface PlaybackCheckpoint {

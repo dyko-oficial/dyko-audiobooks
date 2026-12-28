@@ -11,11 +11,17 @@ import {
 } from './storage/db';
 import { clearAllAudioFiles, deleteAudioFile } from './storage/fileStorage';
 import { optimizeExistingAudiobook } from './import/importManager';
+import {
+  getNormalizedParts,
+  mergeAudiobooks,
+  unmergeAudiobook,
+} from './library/mergeAudiobooks';
 import { formatFileSize } from './utils/format';
 import { AudioControllerProvider, useAudioController } from './playback/audioController';
 import { OfflineBanner } from './components/OfflineBanner';
 import { ImportView } from './components/ImportView';
 import { LibraryView, type OptimizationProgressState } from './components/LibraryView';
+import { MergeView } from './components/MergeView';
 import { MiniPlayer } from './components/MiniPlayer';
 import { PlayerView } from './components/PlayerView';
 import { ConfirmDialog, RenameDialog } from './components/Dialogs';
@@ -30,6 +36,8 @@ interface AppShellProps {
   onBooksAdded: (newBooks: AudiobookRecord[]) => void;
   onBookReplaced: (updated: AudiobookRecord) => void;
   onBookRemoved: (bookId: string) => void;
+  onBooksMerged: (merged: AudiobookRecord, removedIds: string[]) => void;
+  onBookUnmerged: (unmergedId: string, restoredBooks: AudiobookRecord[]) => void;
   onAllBooksCleared: () => void;
 }
 
@@ -41,6 +49,8 @@ const AppShell: React.FC<AppShellProps> = ({
   onBooksAdded,
   onBookReplaced,
   onBookRemoved,
+  onBooksMerged,
+  onBookUnmerged,
   onAllBooksCleared,
 }) => {
   const {
@@ -53,10 +63,14 @@ const AppShell: React.FC<AppShellProps> = ({
 
   const [screen, setScreen] = useState<ActiveScreen>('library');
   const [showImportModal, setShowImportModal] = useState(false);
+  const [mergeModalInitialIds, setMergeModalInitialIds] = useState<string[] | null>(null);
+  const [selectionOrder, setSelectionOrder] = useState<string[]>([]);
+  const [unmergingBook, setUnmergingBook] = useState<AudiobookRecord | null>(null);
   const [renamingBook, setRenamingBook] = useState<AudiobookRecord | null>(null);
   const [deletingBook, setDeletingBook] = useState<AudiobookRecord | null>(null);
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isUnmerging, setIsUnmerging] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
   const [optimizationProgress, setOptimizationProgress] =
@@ -118,15 +132,59 @@ const AppShell: React.FC<AppShellProps> = ({
     }
   };
 
+  const handleConfirmMerge = async (orderedBooks: AudiobookRecord[], customName: string) => {
+    setActionError(null);
+    setImportNotice(null);
+
+    if (activeBook && orderedBooks.some((b) => b.id === activeBook.id)) {
+      await saveCurrentPosition();
+      stopAndClearIfActive(activeBook.id);
+    }
+
+    const { mergedBook, removedBookIds } = await mergeAudiobooks(orderedBooks, customName);
+    onBooksMerged(mergedBook, removedBookIds);
+    setMergeModalInitialIds(null);
+    setSelectionOrder([]);
+    setImportNotice(
+      `"${mergedBook.customName}" criado com ${mergedBook.parts?.length ?? orderedBooks.length} partes em sequência contínua.`
+    );
+  };
+
+  const handleConfirmUnmerge = async () => {
+    if (!unmergingBook || isUnmerging) return;
+    setIsUnmerging(true);
+    setActionError(null);
+    try {
+      if (activeBook?.id === unmergingBook.id) {
+        stopAndClearIfActive(unmergingBook.id);
+        setScreen('library');
+      }
+      const restored = await unmergeAudiobook(unmergingBook);
+      onBookUnmerged(unmergingBook.id, restored);
+      setUnmergingBook(null);
+      setImportNotice(
+        `${restored.length} partes separadas novamente na biblioteca sem perda de arquivos.`
+      );
+    } catch {
+      setActionError('Não foi possível separar as partes deste audiolivro.');
+    } finally {
+      setIsUnmerging(false);
+    }
+  };
+
   const handleConfirmDeleteSingle = async () => {
     if (!deletingBook || isDeleting) return;
     setIsDeleting(true);
     setActionError(null);
     try {
       stopAndClearIfActive(deletingBook.id);
-      await deleteAudioFile(deletingBook.storageType, deletingBook.storageKey);
+      const parts = getNormalizedParts(deletingBook);
+      for (const part of parts) {
+        await deleteAudioFile(part.storageType, part.storageKey);
+      }
       await deleteAudiobookRecord(deletingBook.id);
       onBookRemoved(deletingBook.id);
+      setSelectionOrder((prev) => prev.filter((id) => id !== deletingBook.id));
       if (activeBook?.id === deletingBook.id) {
         setScreen('library');
       }
@@ -147,6 +205,7 @@ const AppShell: React.FC<AppShellProps> = ({
       await clearAllAudioFiles();
       await clearAllAudiobookRecords();
       onAllBooksCleared();
+      setSelectionOrder([]);
       setScreen('library');
       setConfirmDeleteAll(false);
     } catch {
@@ -169,8 +228,6 @@ const AppShell: React.FC<AppShellProps> = ({
     for (let i = 0; i < targets.length; i++) {
       let target = targets[i];
 
-      // If this audiobook is currently loaded in the audio element, save its exact timestamp
-      // and release its file handle before replacing the underlying OPFS/IDB file.
       if (activeBook?.id === target.id) {
         await saveCurrentPosition();
         const latest = await getAudiobookById(target.id);
@@ -226,30 +283,30 @@ const AppShell: React.FC<AppShellProps> = ({
 
   if (isLoadingBooks) {
     return (
-      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#11161C] px-6">
-        <Loader2 className="w-7 h-7 text-[#E0A458] animate-spin" aria-hidden="true" />
-        <p className="text-sm text-[#96A2AE]">Carregando biblioteca local...</p>
+      <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-3 bg-[#050505] px-6">
+        <Loader2 className="w-7 h-7 text-white animate-spin" aria-hidden="true" />
+        <p className="text-sm text-[#8F8F8F]">Carregando biblioteca local...</p>
       </div>
     );
   }
 
   if (loadError) {
     return (
-      <div className="min-h-[100dvh] flex items-center justify-center bg-[#11161C] px-5">
-        <div className="w-full max-w-md rounded-2xl bg-[#182028] border border-[#2A3642] p-6 space-y-4">
+      <div className="min-h-[100dvh] flex items-center justify-center bg-[#050505] px-5">
+        <div className="w-full max-w-md rounded-2xl surface-sheen border border-[#2A2A2A] p-6 space-y-4">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-[#E06C75] shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertCircle className="w-5 h-5 text-white shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <h1 className="font-display text-lg font-medium text-[#EDE9E0]">
+              <h1 className="font-display text-lg font-medium text-[#F5F5F5]">
                 Erro ao recuperar dados locais
               </h1>
-              <p className="mt-1.5 text-sm text-[#96A2AE] leading-relaxed">{loadError}</p>
+              <p className="mt-1.5 text-sm text-[#8F8F8F] leading-relaxed">{loadError}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onRetryLoad}
-            className="w-full min-h-[44px] rounded-xl bg-[#E0A458] text-[#11161C] text-sm font-semibold hover:bg-[#ECB56F] transition-colors"
+            className="w-full min-h-[44px] rounded-xl bg-[#F5F5F5] text-[#050505] text-sm font-semibold hover:bg-white transition-colors glow-cta-subtle"
           >
             Tentar novamente
           </button>
@@ -261,7 +318,7 @@ const AppShell: React.FC<AppShellProps> = ({
   // First-run screen when no audiobooks exist yet
   if (books.length === 0) {
     return (
-      <div className="min-h-[100dvh] bg-[#11161C]">
+      <div className="min-h-[100dvh] bg-[#050505]">
         <OfflineBanner />
         <ImportView
           existingBooks={books}
@@ -298,21 +355,21 @@ const AppShell: React.FC<AppShellProps> = ({
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#11161C]">
+    <div className="min-h-[100dvh] bg-[#050505]">
       <OfflineBanner />
 
       {importNotice && screen === 'library' && (
         <div
           role="status"
           aria-live="polite"
-          className="bg-[#182028] border-b border-[#2A3642] px-4 py-2.5 text-xs text-[#EDE9E0]"
+          className="bg-[#0E0E0E] border-b border-[#242424] px-4 py-2.5 text-xs text-[#F5F5F5]"
         >
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
             <span>{importNotice}</span>
             <button
               type="button"
               onClick={() => setImportNotice(null)}
-              className="text-[#E0A458] font-medium shrink-0 px-2 py-1"
+              className="text-white font-medium shrink-0 px-2 py-1 hover:opacity-80"
             >
               Fechar
             </button>
@@ -323,14 +380,14 @@ const AppShell: React.FC<AppShellProps> = ({
       {actionError && (
         <div
           role="alert"
-          className="bg-[#212B36] border-b border-[#E06C75]/45 px-4 py-2.5 text-xs text-[#EDE9E0]"
+          className="bg-[#141414] border-b border-white/30 px-4 py-2.5 text-xs text-[#F5F5F5]"
         >
           <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
             <span>{actionError}</span>
             <button
               type="button"
               onClick={() => setActionError(null)}
-              className="text-[#E0A458] font-medium shrink-0 px-2 py-1"
+              className="text-white font-medium shrink-0 px-2 py-1 hover:opacity-80"
             >
               Fechar
             </button>
@@ -343,6 +400,7 @@ const AppShell: React.FC<AppShellProps> = ({
           onBackToLibrary={() => setScreen('library')}
           onRequestRename={(book) => setRenamingBook(book)}
           onMarkCompleted={(book) => void handleMarkCompleted(book)}
+          onRequestUnmerge={(book) => setUnmergingBook(book)}
         />
       ) : (
         <>
@@ -350,6 +408,8 @@ const AppShell: React.FC<AppShellProps> = ({
             books={books}
             onSelectBook={handleSelectBook}
             onOpenImport={() => setShowImportModal(true)}
+            onOpenMerge={(initialIds) => setMergeModalInitialIds(initialIds)}
+            onRequestUnmerge={(book) => setUnmergingBook(book)}
             onRequestRename={(book) => setRenamingBook(book)}
             onMarkCompleted={(book) => void handleMarkCompleted(book)}
             onRestartBook={(book) => void handleRestartBook(book)}
@@ -357,8 +417,12 @@ const AppShell: React.FC<AppShellProps> = ({
             onRequestDeleteAll={() => setConfirmDeleteAll(true)}
             onOptimizeBooks={(targets) => void handleOptimizeBooks(targets)}
             optimizationProgress={optimizationProgress}
+            selectionOrder={selectionOrder}
+            onChangeSelectionOrder={setSelectionOrder}
           />
-          <MiniPlayer onOpenPlayer={() => setScreen('player')} />
+          {selectionOrder.length === 0 && (
+            <MiniPlayer onOpenPlayer={() => setScreen('player')} />
+          )}
         </>
       )}
 
@@ -373,6 +437,15 @@ const AppShell: React.FC<AppShellProps> = ({
         />
       )}
 
+      {mergeModalInitialIds !== null && (
+        <MergeView
+          books={books}
+          initialSelectedIds={mergeModalInitialIds}
+          onClose={() => setMergeModalInitialIds(null)}
+          onConfirmMerge={handleConfirmMerge}
+        />
+      )}
+
       <RenameDialog
         book={renamingBook}
         onCancel={() => setRenamingBook(null)}
@@ -380,11 +453,28 @@ const AppShell: React.FC<AppShellProps> = ({
       />
 
       <ConfirmDialog
+        open={Boolean(unmergingBook)}
+        title="Separar partes"
+        description={
+          unmergingBook
+            ? `As ${unmergingBook.parts?.length ?? 0} partes de "${unmergingBook.customName}" voltarão a aparecer separadamente na biblioteca. Nenhum arquivo de áudio será apagado.`
+            : ''
+        }
+        confirmLabel="Separar"
+        destructive={false}
+        isBusy={isUnmerging}
+        onCancel={() => setUnmergingBook(null)}
+        onConfirm={() => void handleConfirmUnmerge()}
+      />
+
+      <ConfirmDialog
         open={Boolean(deletingBook)}
         title="Remover audiolivro"
         description={
           deletingBook
-            ? `A cópia local de "${deletingBook.customName}" e seu progresso salvo serão removidos do aplicativo. O arquivo original do seu dispositivo não será excluído.`
+            ? deletingBook.parts && deletingBook.parts.length >= 2
+              ? `A cópia local de "${deletingBook.customName}" (${deletingBook.parts.length} partes) e seu progresso salvo serão removidos do aplicativo. Os arquivos originais do dispositivo não serão excluídos.`
+              : `A cópia local de "${deletingBook.customName}" e seu progresso salvo serão removidos do aplicativo. O arquivo original do seu dispositivo não será excluído.`
             : ''
         }
         confirmLabel="Remover"
@@ -449,6 +539,15 @@ export default function App() {
     setBooks((prev) => prev.filter((b) => b.id !== bookId));
   }, []);
 
+  const handleBooksMerged = useCallback((merged: AudiobookRecord, removedIds: string[]) => {
+    const removedSet = new Set(removedIds);
+    setBooks((prev) => [merged, ...prev.filter((b) => !removedSet.has(b.id))]);
+  }, []);
+
+  const handleBookUnmerged = useCallback((unmergedId: string, restoredBooks: AudiobookRecord[]) => {
+    setBooks((prev) => [...prev.filter((b) => b.id !== unmergedId), ...restoredBooks]);
+  }, []);
+
   const handleAllBooksCleared = useCallback(() => {
     setBooks([]);
   }, []);
@@ -463,6 +562,8 @@ export default function App() {
         onBooksAdded={handleBooksAdded}
         onBookReplaced={handleBookUpdated}
         onBookRemoved={handleBookRemoved}
+        onBooksMerged={handleBooksMerged}
+        onBookUnmerged={handleBookUnmerged}
         onAllBooksCleared={handleAllBooksCleared}
       />
     </AudioControllerProvider>

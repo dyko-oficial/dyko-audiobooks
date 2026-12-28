@@ -28,10 +28,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             onAction?.();
             void install();
           }}
-          className="w-full min-h-[44px] px-4 flex items-center gap-3 text-left text-sm text-[#EDE9E0] hover:bg-[#283442] transition-colors"
+          className="w-full min-h-[44px] px-4 flex items-center gap-3 text-left text-sm text-[#F5F5F5] hover:bg-[#222222] transition-colors"
           aria-label="Instalar aplicativo Dyko Audiobooks"
         >
-          <Download className="w-4 h-4 text-[#E0A458] shrink-0" aria-hidden="true" />
+          <Download className="w-4 h-4 text-[#D4D4D4] shrink-0" aria-hidden="true" />
           <span>Instalar aplicativo</span>
         </button>
       );
@@ -46,12 +46,12 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         }}
         className={
           variant === 'header'
-            ? 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg bg-[#182028] border border-[#2A3642] text-xs font-medium text-[#EDE9E0] hover:bg-[#212B36] active:scale-[0.98] transition whitespace-nowrap shrink-0'
-            : 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#182028] border border-[#2A3642] text-sm font-medium text-[#EDE9E0] hover:bg-[#212B36] active:scale-[0.98] transition whitespace-nowrap shrink-0'
+            ? 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg bg-[#141414] border border-[#2A2A2A] text-xs font-medium text-[#F5F5F5] hover:bg-[#1E1E1E] active:scale-[0.98] transition whitespace-nowrap shrink-0'
+            : 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl surface-sheen border border-[#2A2A2A] text-sm font-medium text-[#F5F5F5] hover:bg-[#1A1A1A] active:scale-[0.98] transition whitespace-nowrap shrink-0'
         }
         aria-label="Instalar aplicativo Dyko Audiobooks"
       >
-        <Download className="w-4 h-4 text-[#E0A458]" aria-hidden="true" />
+        <Download className="w-4 h-4 text-[#F5F5F5]" aria-hidden="true" />
         <span>Instalar aplicativo</span>
       </button>
     );
@@ -65,9 +65,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             type="button"
             role="menuitem"
             onClick={() => setShowIOSGuide(true)}
-            className="w-full min-h-[44px] px-4 flex items-center gap-3 text-left text-sm text-[#EDE9E0] hover:bg-[#283442] transition-colors"
+            className="w-full min-h-[44px] px-4 flex items-center gap-3 text-left text-sm text-[#F5F5F5] hover:bg-[#222222] transition-colors"
           >
-            <Share className="w-4 h-4 text-[#E0A458] shrink-0" aria-hidden="true" />
+            <Share className="w-4 h-4 text-[#D4D4D4] shrink-0" aria-hidden="true" />
             <span>Instalar no iOS</span>
           </button>
         ) : (
@@ -76,26 +76,26 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             onClick={() => setShowIOSGuide(true)}
             className={
               variant === 'header'
-                ? 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg bg-[#182028] border border-[#2A3642] text-xs font-medium text-[#EDE9E0] hover:bg-[#212B36] transition whitespace-nowrap shrink-0'
-                : 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl bg-[#182028] border border-[#2A3642] text-sm font-medium text-[#EDE9E0] hover:bg-[#212B36] transition whitespace-nowrap shrink-0'
+                ? 'inline-flex items-center justify-center gap-1.5 min-h-[44px] px-3 rounded-lg bg-[#141414] border border-[#2A2A2A] text-xs font-medium text-[#F5F5F5] hover:bg-[#1E1E1E] transition whitespace-nowrap shrink-0'
+                : 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 rounded-xl surface-sheen border border-[#2A2A2A] text-sm font-medium text-[#F5F5F5] hover:bg-[#1A1A1A] transition whitespace-nowrap shrink-0'
             }
           >
-            <Share className="w-4 h-4 text-[#E0A458]" aria-hidden="true" />
+            <Share className="w-4 h-4 text-[#F5F5F5]" aria-hidden="true" />
             <span>Instalar no iOS</span>
           </button>
         )}
 
         {showIOSGuide && (
           <div
-            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#090C10]/80 backdrop-blur-xs p-0 sm:p-4"
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/82 backdrop-blur-xs p-0 sm:p-4"
             role="dialog"
             aria-modal="true"
             aria-labelledby="ios-install-title"
           >
-            <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-[#182028] border-t sm:border border-[#2A3642] p-6 pb-safe">
-              <div className="w-10 h-1 rounded-full bg-[#2A3642] mx-auto mb-4 sm:hidden" aria-hidden="true" />
+            <div className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl surface-modal border-t sm:border border-[#2A2A2A] p-6 pb-safe">
+              <div className="w-10 h-1 rounded-full bg-[#333333] mx-auto mb-4 sm:hidden" aria-hidden="true" />
               <div className="flex items-center justify-between gap-4">
-                <h3 id="ios-install-title" className="font-display text-lg font-medium text-[#EDE9E0]">
+                <h3 id="ios-install-title" className="font-display text-lg font-medium text-[#F5F5F5]">
                   Instalar na Tela de Início
                 </h3>
                 <button
@@ -104,21 +104,21 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                     setShowIOSGuide(false);
                     onAction?.();
                   }}
-                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#96A2AE] hover:text-[#EDE9E0]"
+                  className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-[#8F8F8F] hover:text-white"
                   aria-label="Fechar instruções"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <ol className="mt-4 space-y-2.5 text-sm text-[#96A2AE] list-decimal list-inside leading-relaxed">
+              <ol className="mt-4 space-y-2.5 text-sm text-[#A3A3A3] list-decimal list-inside leading-relaxed">
                 <li>
-                  Toque em <strong className="text-[#EDE9E0] font-medium">Compartilhar</strong> na barra do Safari.
+                  Toque em <strong className="text-white font-medium">Compartilhar</strong> na barra do Safari.
                 </li>
                 <li>
-                  Selecione <strong className="text-[#EDE9E0] font-medium">Adicionar à Tela de Início</strong>.
+                  Selecione <strong className="text-white font-medium">Adicionar à Tela de Início</strong>.
                 </li>
                 <li>
-                  Toque em <strong className="text-[#EDE9E0] font-medium">Adicionar</strong> para concluir.
+                  Toque em <strong className="text-white font-medium">Adicionar</strong> para concluir.
                 </li>
               </ol>
               <button
@@ -127,7 +127,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                   setShowIOSGuide(false);
                   onAction?.();
                 }}
-                className="mt-6 w-full min-h-[44px] rounded-xl bg-[#E0A458] text-[#11161C] text-sm font-semibold hover:bg-[#ECB56F] transition"
+                className="mt-6 w-full min-h-[44px] rounded-xl bg-[#F5F5F5] text-[#050505] text-sm font-semibold hover:bg-white transition glow-cta-subtle"
               >
                 Entendi
               </button>

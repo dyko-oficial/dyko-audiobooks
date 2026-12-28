@@ -56,17 +56,29 @@ export function isMp4ContainerFile(fileName: string, mimeType?: string): boolean
   return lowerName.endsWith('.mp4') || lowerMime.includes('video/mp4') || lowerMime === 'application/mp4';
 }
 
-export function needsMp4Optimization(book: AudiobookRecord): boolean {
-  if (book.audioOptimized === true) return false;
-  const lowerOrig = book.originalName.toLowerCase();
-  const lowerKey = book.storageKey.toLowerCase();
-  const lowerMime = (book.mimeType || '').toLowerCase();
+function partNeedsMp4Optimization(item: {
+  audioOptimized?: boolean;
+  originalName: string;
+  storageKey: string;
+  mimeType: string;
+}): boolean {
+  if (item.audioOptimized === true) return false;
+  const lowerOrig = item.originalName.toLowerCase();
+  const lowerKey = item.storageKey.toLowerCase();
+  const lowerMime = (item.mimeType || '').toLowerCase();
   return (
     lowerOrig.endsWith('.mp4') ||
     lowerKey.endsWith('.mp4') ||
     lowerMime.includes('video/mp4') ||
     lowerMime === 'application/mp4'
   );
+}
+
+export function needsMp4Optimization(book: AudiobookRecord): boolean {
+  if (Array.isArray(book.parts) && book.parts.length >= 2) {
+    return book.parts.some((p) => partNeedsMp4Optimization(p));
+  }
+  return partNeedsMp4Optimization(book);
 }
 
 export function normalizeFileNameForKey(fileName: string): string {
@@ -96,9 +108,7 @@ export function extractExistingNameSizeKeys(book: AudiobookRecord): string[] {
     keys.add(computeNameSizeKey(book.originalName, book.fileSize));
   }
 
-  // Parse legacy fingerprint format: `${name}::${originalSize}::${lastModified}`
-  // Split from the right so filenames containing '::' are parsed safely.
-  if (book.fingerprint) {
+  if (book.fingerprint && !book.fingerprint.startsWith('merged::')) {
     const lastSep = book.fingerprint.lastIndexOf('::');
     if (lastSep > 0) {
       const prevSep = book.fingerprint.lastIndexOf('::', lastSep - 1);
@@ -108,6 +118,32 @@ export function extractExistingNameSizeKeys(book: AudiobookRecord): string[] {
         if (Number.isFinite(fpSize) && fpSize > 0) {
           keys.add(computeNameSizeKey(fpName || book.originalName, fpSize));
           keys.add(computeNameSizeKey(book.originalName, fpSize));
+        }
+      }
+    }
+  }
+
+  // Also include every constituent part of a merged multi-part audiobook
+  if (Array.isArray(book.parts)) {
+    for (const part of book.parts) {
+      if (typeof part.originalFileSize === 'number' && part.originalFileSize > 0) {
+        keys.add(computeNameSizeKey(part.originalName, part.originalFileSize));
+      }
+      if (typeof part.fileSize === 'number' && part.fileSize > 0) {
+        keys.add(computeNameSizeKey(part.originalName, part.fileSize));
+      }
+      if (part.fingerprint) {
+        const lastSep = part.fingerprint.lastIndexOf('::');
+        if (lastSep > 0) {
+          const prevSep = part.fingerprint.lastIndexOf('::', lastSep - 1);
+          if (prevSep > 0) {
+            const fpName = part.fingerprint.slice(0, prevSep);
+            const fpSize = Number(part.fingerprint.slice(prevSep + 2, lastSep));
+            if (Number.isFinite(fpSize) && fpSize > 0) {
+              keys.add(computeNameSizeKey(fpName || part.originalName, fpSize));
+              keys.add(computeNameSizeKey(part.originalName, fpSize));
+            }
+          }
         }
       }
     }
@@ -462,6 +498,12 @@ export async function importAudioFiles(
     if (book.contentHash) {
       existingContentHashes.add(book.contentHash);
     }
+    if (Array.isArray(book.parts)) {
+      for (const part of book.parts) {
+        if (part.fingerprint) existingFingerprints.add(part.fingerprint);
+        if (part.contentHash) existingContentHashes.add(part.contentHash);
+      }
+    }
   }
 
   const seenFingerprintsInBatch = new Set<string>();
@@ -682,6 +724,81 @@ export async function optimizeExistingAudiobook(
   book: AudiobookRecord,
   onProgress?: (percent: number) => void
 ): Promise<OptimizeBookResult> {
+  // Multi-part merged audiobook: optimize each unoptimized MP4 part in place
+  if (Array.isArray(book.parts) && book.parts.length >= 2) {
+    const targets = book.parts
+      .map((part, idx) => ({ part, idx }))
+      .filter(({ part }) => partNeedsMp4Optimization(part));
+
+    if (targets.length === 0) {
+      return { updated: book, savedBytes: 0, alreadyAudioOnly: true };
+    }
+
+    const updatedParts = [...book.parts];
+    let savedBytes = 0;
+    let allAlreadyAudioOnly = true;
+
+    for (let t = 0; t < targets.length; t++) {
+      const { part, idx } = targets[t];
+      const existingBlob = await getAudioFile(part.storageType, part.storageKey);
+      if (!existingBlob) continue;
+
+      const oldStorageType = part.storageType;
+      const oldStorageKey = part.storageKey;
+      const oldSize = existingBlob.size || part.fileSize;
+      const nextStorageId = `${part.id}_opt_${Date.now()}_${idx}`;
+
+      const saved = await saveAudioFromWriter(nextStorageId, '.m4a', 'audio/mp4', (writeChunk) =>
+        remuxMp4ToAudioOnly(existingBlob, writeChunk, (pct) => {
+          const overall = Math.round(((t + pct / 100) / targets.length) * 100);
+          onProgress?.(Math.min(99, overall));
+        })
+      );
+
+      if (saved.writerResult.status === 'already_audio_only') {
+        await deleteAudioFile(saved.storageType, saved.storageKey);
+        updatedParts[idx] = {
+          ...part,
+          mimeType: 'audio/mp4',
+          audioOptimized: true,
+        };
+      } else {
+        allAlreadyAudioOnly = false;
+        updatedParts[idx] = {
+          ...part,
+          storageType: saved.storageType,
+          storageKey: saved.storageKey,
+          fileSize: saved.bytesWritten,
+          mimeType: 'audio/mp4',
+          audioOptimized: true,
+        };
+        savedBytes += Math.max(0, oldSize - saved.bytesWritten);
+        if (oldStorageKey !== saved.storageKey || oldStorageType !== saved.storageType) {
+          await deleteAudioFile(oldStorageType, oldStorageKey);
+        }
+      }
+    }
+
+    const totalSize = updatedParts.reduce((acc, p) => acc + (p.fileSize || 0), 0);
+    const updated = await updateAudiobookFields(book.id, {
+      parts: updatedParts,
+      fileSize: totalSize,
+      audioOptimized: updatedParts.every((p) => !partNeedsMp4Optimization(p)),
+    });
+    onProgress?.(100);
+
+    return {
+      updated: updated ?? {
+        ...book,
+        parts: updatedParts,
+        fileSize: totalSize,
+        audioOptimized: true,
+      },
+      savedBytes,
+      alreadyAudioOnly: allAlreadyAudioOnly,
+    };
+  }
+
   const existingBlob = await getAudioFile(book.storageType, book.storageKey);
   if (!existingBlob) {
     throw new Error('Arquivo local não encontrado para otimização.');

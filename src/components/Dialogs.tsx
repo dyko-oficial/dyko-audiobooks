@@ -41,21 +41,21 @@ export const RenameDialog: React.FC<RenameDialogProps> = ({ book, onCancel, onCo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#090C10]/80 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/82 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="rename-dialog-title"
     >
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#182028] border-t sm:border border-[#2A3642] p-6 pb-safe">
-        <div className="w-10 h-1 rounded-full bg-[#2A3642] mx-auto mb-4 sm:hidden" aria-hidden="true" />
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl surface-modal border-t sm:border border-[#2A2A2A] p-6 pb-safe">
+        <div className="w-10 h-1 rounded-full bg-[#333333] mx-auto mb-4 sm:hidden" aria-hidden="true" />
         <div className="flex items-center justify-between gap-4 mb-5">
-          <h2 id="rename-dialog-title" className="font-display text-lg font-medium text-[#EDE9E0]">
+          <h2 id="rename-dialog-title" className="font-display text-lg font-medium text-[#F5F5F5]">
             Renomear audiolivro
           </h2>
           <button
             type="button"
             onClick={onCancel}
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#96A2AE] hover:text-[#EDE9E0] hover:bg-[#212B36] transition-colors"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-[#8F8F8F] hover:text-white hover:bg-[#1E1E1E] transition-colors"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
@@ -64,7 +64,7 @@ export const RenameDialog: React.FC<RenameDialogProps> = ({ book, onCancel, onCo
 
         <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
           <div>
-            <label htmlFor="audiobook-name-input" className="block text-xs text-[#96A2AE] mb-2">
+            <label htmlFor="audiobook-name-input" className="block text-xs text-[#8F8F8F] mb-2">
               Título na biblioteca
             </label>
             <input
@@ -74,11 +74,13 @@ export const RenameDialog: React.FC<RenameDialogProps> = ({ book, onCancel, onCo
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={180}
-              className="w-full min-h-[48px] px-3.5 rounded-xl bg-[#11161C] border border-[#2A3642] text-sm text-[#EDE9E0] placeholder:text-[#96A2AE]/60 focus:border-[#E0A458] focus:outline-none transition-colors"
+              className="w-full min-h-[48px] px-3.5 rounded-xl bg-[#050505] border border-[#2A2A2A] text-sm text-[#F5F5F5] placeholder:text-[#666666] focus:border-white focus:outline-none transition-colors"
               placeholder="Digite o título do audiolivro"
             />
-            <p className="mt-2 text-xs text-[#96A2AE] truncate">
-              Arquivo: {book.originalName}
+            <p className="mt-2 text-xs text-[#8F8F8F] truncate">
+              {book.parts && book.parts.length >= 2
+                ? `Audiolivro com ${book.parts.length} partes unidas`
+                : `Arquivo: ${book.originalName}`}
             </p>
           </div>
 
@@ -86,14 +88,14 @@ export const RenameDialog: React.FC<RenameDialogProps> = ({ book, onCancel, onCo
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[44px] px-4 rounded-xl bg-[#212B36] border border-[#2A3642] text-sm font-medium text-[#EDE9E0] hover:bg-[#283442] transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-[#161616] border border-[#2A2A2A] text-sm font-medium text-[#F5F5F5] hover:bg-[#222222] transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!trimmed || isSaving}
-              className="min-h-[44px] px-5 rounded-xl bg-[#E0A458] text-[#11161C] text-sm font-semibold hover:bg-[#ECB56F] disabled:opacity-50 transition-colors"
+              className="min-h-[44px] px-5 rounded-xl bg-[#F5F5F5] text-[#050505] text-sm font-semibold hover:bg-white disabled:opacity-40 transition glow-cta-subtle"
             >
               {isSaving ? 'Salvando...' : 'Salvar'}
             </button>
@@ -129,24 +131,24 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#090C10]/80 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/82 backdrop-blur-xs p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#182028] border-t sm:border border-[#2A3642] p-6 pb-safe">
-        <div className="w-10 h-1 rounded-full bg-[#2A3642] mx-auto mb-4 sm:hidden" aria-hidden="true" />
-        <h2 id="confirm-dialog-title" className="font-display text-lg font-medium text-[#EDE9E0]">
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl surface-modal border-t sm:border border-[#2A2A2A] p-6 pb-safe">
+        <div className="w-10 h-1 rounded-full bg-[#333333] mx-auto mb-4 sm:hidden" aria-hidden="true" />
+        <h2 id="confirm-dialog-title" className="font-display text-lg font-medium text-[#F5F5F5]">
           {title}
         </h2>
-        <p className="mt-2.5 text-sm text-[#96A2AE] leading-relaxed">{description}</p>
+        <p className="mt-2.5 text-sm text-[#A3A3A3] leading-relaxed">{description}</p>
 
         <div className="mt-6 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-3">
           <button
             type="button"
             disabled={isBusy}
             onClick={onCancel}
-            className="min-h-[44px] px-4 rounded-xl bg-[#212B36] border border-[#2A3642] text-sm font-medium text-[#EDE9E0] hover:bg-[#283442] disabled:opacity-50 transition-colors"
+            className="min-h-[44px] px-4 rounded-xl bg-[#161616] border border-[#2A2A2A] text-sm font-medium text-[#F5F5F5] hover:bg-[#222222] disabled:opacity-50 transition-colors"
           >
             Cancelar
           </button>
@@ -156,11 +158,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             onClick={onConfirm}
             className={
               destructive
-                ? 'min-h-[44px] px-5 rounded-xl bg-[#E06C75] text-[#11161C] text-sm font-semibold hover:opacity-90 disabled:opacity-50 transition'
-                : 'min-h-[44px] px-5 rounded-xl bg-[#E0A458] text-[#11161C] text-sm font-semibold hover:bg-[#ECB56F] disabled:opacity-50 transition-colors'
+                ? 'min-h-[44px] px-5 rounded-xl bg-[#1C1C1C] border border-white/55 text-white text-sm font-semibold hover:bg-white hover:text-[#050505] disabled:opacity-50 transition'
+                : 'min-h-[44px] px-5 rounded-xl bg-[#F5F5F5] text-[#050505] text-sm font-semibold hover:bg-white disabled:opacity-50 transition glow-cta-subtle'
             }
           >
-            {isBusy ? 'Removendo...' : confirmLabel}
+            {isBusy ? 'Aguarde...' : confirmLabel}
           </button>
         </div>
       </div>
